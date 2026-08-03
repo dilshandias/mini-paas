@@ -1,14 +1,18 @@
 from datetime import datetime
+from pathlib import Path
 from typing import List
 
 from fastapi import Depends, FastAPI, HTTPException
 from sqlmodel import Session, select
 
 import docker_ops
+import git_ops
 from db import get_session, init_db
 from models import App, AppCreate, Deployment, DeploymentStatus
 
 app = FastAPI(title="mini-paas")
+
+WORKSPACES_DIR = Path(__file__).parent / "workspaces"
 
 
 @app.on_event("startup")
@@ -39,7 +43,8 @@ def get_app_or_404(app_id: int, session: Session) -> App:
 def create_app(payload: AppCreate, session: Session = Depends(get_session)):
     app_row = App(
         name=payload.name,
-        source_path=payload.source_path,
+        repo_url=payload.repo_url,
+        branch=payload.branch,
         container_port=payload.container_port,
         host_port=next_host_port(session),
     )
@@ -70,9 +75,12 @@ def create_deployment(app_id: int, session: Session = Depends(get_session)):
 
     image_tag = f"{app_row.name}:{deployment.id}"
     deployment.image_tag = image_tag
+    workspace = WORKSPACES_DIR / app_row.name / str(deployment.id)
 
     try:
-        docker_ops.build_image(app_row.source_path, image_tag)
+        deployment.commit_sha = git_ops.clone_repo(app_row.repo_url, app_row.branch, workspace)
+
+        docker_ops.build_image(str(workspace), image_tag)
         docker_ops.replace_container(
             image_tag,
             container_name_for(app_row),
@@ -93,6 +101,9 @@ def create_deployment(app_id: int, session: Session = Depends(get_session)):
     except Exception as e:
         deployment.status = DeploymentStatus.failed
         deployment.error_message = str(e)
+    finally:
+        if workspace.exists():
+            git_ops.remove_workspace(workspace)
 
     session.add(deployment)
     session.commit()
