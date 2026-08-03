@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ app.name }} · mini-paas{% endblock %}
+{% block content %}
+<h1>{{ app.name }}</h1>
+<p>
+  {{ app.repo_url }} ({{ app.branch }}) &middot;
+  <a href="http://localhost:{{ app.host_port }}" target="_blank">http://localhost:{{ app.host_port }}</a>
+</p>
+
+<form method="post" action="/dashboard/apps/{{ app.id }}/deploy" class="inline">
+  <button type="submit">Deploy now</button>
+</form>
+<form method="post" action="/dashboard/apps/{{ app.id }}/stop" class="inline">
+  <button type="submit">Stop</button>
+</form>
+
+<h2>Resource usage</h2>
+<div class="card" id="stats">Loading&hellip;</div>
+
+<h2>Logs</h2>
+<pre class="logs" id="logs">Loading&hellip;</pre>
+
+<h2>Deployment history</h2>
+<table>
+  <thead>
+    <tr><th>ID</th><th>Status</th><th>Commit</th><th>Created</th><th>Error</th></tr>
+  </thead>
+  <tbody>
+    {% for d in deployments %}
+    <tr>
+      <td>{{ d.id }}</td>
+      <td><span class="status status-{{ d.status.value }}">{{ d.status.value }}</span></td>
+      <td>{{ d.commit_sha[:7] if d.commit_sha else "-" }}</td>
+      <td>{{ d.created_at }}</td>
+      <td>{{ d.error_message or "" }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">No deployments yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<script>
+  const appId = {{ app.id }};
+
+  async function refreshLogs() {
+    try {
+      const res = await fetch(`/apps/${appId}/logs?tail=100`);
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById("logs").textContent = data.logs || "(no logs)";
+      }
+    } catch (e) {}
+  }
+
+  async function refreshStats() {
+    const el = document.getElementById("stats");
+    try {
+      const res = await fetch(`/apps/${appId}/stats`);
+      if (res.ok) {
+        const data = await res.json();
+        el.textContent = `CPU: ${data.cpu_percent}%  ·  Memory: ${data.memory_usage_mb} MB / ${data.memory_limit_mb} MB`;
+      } else {
+        el.textContent = "No running container.";
+      }
+    } catch (e) {}
+  }
+
+  refreshLogs();
+  refreshStats();
+  setInterval(refreshLogs, 3000);
+  setInterval(refreshStats, 3000);
+</script>
+{% endblock %}

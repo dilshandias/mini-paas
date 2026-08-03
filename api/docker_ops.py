@@ -1,5 +1,9 @@
+import re
+
 import docker
 from docker.errors import BuildError, NotFound
+
+_ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
 
 _client = None
 
@@ -45,7 +49,8 @@ def get_logs(container_name: str, tail: int = 200) -> str:
     container = get_container(container_name)
     if container is None:
         return ""
-    return container.logs(tail=tail).decode("utf-8", errors="replace")
+    raw = container.logs(tail=tail).decode("utf-8", errors="replace")
+    return _ANSI_ESCAPE_RE.sub("", raw)
 
 
 def get_stats(container_name: str) -> dict:
