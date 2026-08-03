@@ -25,7 +25,7 @@
   <thead>
     <tr><th>ID</th><th>Status</th><th>Commit</th><th>Created</th><th>Error</th></tr>
   </thead>
-  <tbody>
+  <tbody id="deployments">
     {% for d in deployments %}
     <tr>
       <td>{{ d.id }}</td>
@@ -66,9 +66,56 @@
     } catch (e) {}
   }
 
+  async function refreshDeployments() {
+    try {
+      const res = await fetch(`/apps/${appId}/deployments`);
+      if (!res.ok) return;
+      const deployments = await res.json();
+      const tbody = document.getElementById("deployments");
+      tbody.innerHTML = "";
+
+      if (deployments.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.textContent = "No deployments yet.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const d of deployments) {
+        const tr = document.createElement("tr");
+
+        const idCell = document.createElement("td");
+        idCell.textContent = d.id;
+
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `status status-${d.status}`;
+        badge.textContent = d.status;
+        statusCell.appendChild(badge);
+
+        const commitCell = document.createElement("td");
+        commitCell.textContent = d.commit_sha ? d.commit_sha.slice(0, 7) : "-";
+
+        const createdCell = document.createElement("td");
+        createdCell.textContent = d.created_at;
+
+        const errorCell = document.createElement("td");
+        errorCell.textContent = d.error_message || "";
+
+        tr.append(idCell, statusCell, commitCell, createdCell, errorCell);
+        tbody.appendChild(tr);
+      }
+    } catch (e) {}
+  }
+
   refreshLogs();
   refreshStats();
+  refreshDeployments();
   setInterval(refreshLogs, 3000);
   setInterval(refreshStats, 3000);
+  setInterval(refreshDeployments, 3000);
 </script>
 {% endblock %}

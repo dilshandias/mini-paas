@@ -36,12 +36,15 @@ def create_app(session: Session, payload: AppCreate) -> App:
     return app_row
 
 
-def run_deployment(session: Session, app_row: App) -> Deployment:
-    deployment = Deployment(app_id=app_row.id, image_tag="", status=DeploymentStatus.building)
+def queue_deployment(session: Session, app_row: App) -> Deployment:
+    deployment = Deployment(app_id=app_row.id, image_tag="", status=DeploymentStatus.queued)
     session.add(deployment)
     session.commit()
     session.refresh(deployment)
+    return deployment
 
+
+def execute_deployment(session: Session, deployment: Deployment, app_row: App) -> Deployment:
     image_tag = f"{app_row.name}:{deployment.id}"
     deployment.image_tag = image_tag
     workspace = WORKSPACES_DIR / app_row.name / str(deployment.id)

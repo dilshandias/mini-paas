@@ -6,6 +6,7 @@ from sqlmodel import Field, SQLModel
 
 
 class DeploymentStatus(str, Enum):
+    queued = "queued"
     building = "building"
     running = "running"
     failed = "failed"

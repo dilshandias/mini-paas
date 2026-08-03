@@ -53,7 +53,7 @@ def app_detail(app_id: int, request: Request, session: Session = Depends(get_ses
 @router.post("/apps/{app_id}/deploy")
 def deploy_app(app_id: int, session: Session = Depends(get_session)):
     app_row = get_app_or_404(app_id, session)
-    services.run_deployment(session, app_row)
+    services.queue_deployment(session, app_row)
     return RedirectResponse(url=f"/dashboard/apps/{app_id}", status_code=303)
 
 

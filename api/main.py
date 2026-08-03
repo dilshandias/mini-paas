@@ -1,15 +1,16 @@
 from typing import List
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, status
 from sqlmodel import Session, select
 
+import auth
 import dashboard
 import docker_ops
 import services
 from db import get_session, init_db
 from models import App, AppCreate, Deployment
 
-app = FastAPI(title="mini-paas")
+app = FastAPI(title="mini-paas", dependencies=[Depends(auth.require_login)])
 app.include_router(dashboard.router)
 
 
@@ -40,10 +41,10 @@ def get_app(app_id: int, session: Session = Depends(get_session)):
     return get_app_or_404(app_id, session)
 
 
-@app.post("/apps/{app_id}/deployments", response_model=Deployment)
+@app.post("/apps/{app_id}/deployments", response_model=Deployment, status_code=status.HTTP_202_ACCEPTED)
 def create_deployment(app_id: int, session: Session = Depends(get_session)):
     app_row = get_app_or_404(app_id, session)
-    return services.run_deployment(session, app_row)
+    return services.queue_deployment(session, app_row)
 
 
 @app.get("/apps/{app_id}/deployments", response_model=List[Deployment])
