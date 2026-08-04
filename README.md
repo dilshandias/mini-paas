@@ -1,6 +1,6 @@
 # mini-paas
 
-A mini PaaS ("Heroku clone"): takes a public GitHub repo, builds a container from it, and deploys it automatically — with a dashboard showing logs, deploy history, and resource usage.
+A mini PaaS (Heroku clone): takes a public GitHub repo, builds a container from it, and deploys it automatically — with a dashboard showing logs, deploy history, and resource usage.
 
 ## Status
 
@@ -65,7 +65,7 @@ curl -u admin:yourpassword -X POST http://127.0.0.1:8000/apps \
 curl -u admin:yourpassword -X POST http://127.0.0.1:8000/apps/1/deployments
 ```
 
-## Known limitations
+## Limitations
 
 - Public repos only — no credential handling for private GitHub repos.
 - Single worker process only; `worker.py`'s claim step has a real race condition if run with more than one worker at a time.
