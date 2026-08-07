@@ -1,6 +1,6 @@
 # mini-paas
 
-A mini PaaS (Heroku clone): takes a public GitHub repo, builds a container from it, and deploys it automatically — with a dashboard showing logs, deploy history, and resource usage.
+A mini PaaS: takes a public GitHub repo, builds a container from it, and deploys it automatically — with a dashboard showing logs, deploy history, and resource usage.
 
 ## Status
 
